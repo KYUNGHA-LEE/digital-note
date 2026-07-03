@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>디지털 수첩</title>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FDF3E7;
+    --paper:#FFFDF8;
+    --ink:#4A3F35;
+    --accent:#FF8FA3;
+    --accent-dark:#F26D85;
+    --mint:#8FD6C6;
+    --yellow:#FFD97D;
+    --line:#F0E4D4;
+    --shadow:0 10px 30px rgba(120,90,60,.15);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:'Gowun Dodum',sans-serif;
+    background:var(--bg);
+    background-image:radial-gradient(#F6E3CC 1.5px, transparent 1.5px);
+    background-size:26px 26px;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* ───── 헤더 ───── */
+  header{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:14px 20px;
+  }
+  .logo{
+    font-family:'Gaegu',cursive;font-weight:700;font-size:26px;
+    display:flex;align-items:center;gap:6px;
+  }
+  .logo span{font-size:28px;}
+  .spacer{flex:1;}
+  select,.btn{
+    font-family:'Gowun Dodum',sans-serif;font-size:14px;color:var(--ink);
+    background:#fff;border:2px solid var(--line);border-radius:14px;
+    padding:7px 12px;cursor:pointer;transition:.15s;
+  }
+  select{max-width:180px;}
+  .btn:hover{border-color:var(--accent);transform:translateY(-1px);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn.primary:hover{background:var(--accent-dark);}
+  .btn.icon{padding:7px 10px;}
+
+  /* ───── 무대 ───── */
+  .stage{
+    flex:1;display:flex;align-items:stretch;justify-content:center;
+    gap:6px;padding:6px 10px 20px;
+  }
+  .nav{
+    align-self:center;
+    width:52px;height:52px;border-radius:50%;
+    border:none;background:#fff;box-shadow:var(--shadow);
+    font-size:22px;color:var(--accent-dark);cursor:pointer;
+    transition:.15s;flex-shrink:0;
+  }
+  .nav:hover{transform:scale(1.12);background:var(--accent);color:#fff;}
+  .nav:disabled{opacity:.25;pointer-events:none;}
+
+  /* ───── 수첩 ───── */
+  .note-wrap{
+    width:min(760px,100%);
+    perspective:1400px;
+    display:flex;flex-direction:column;
+  }
+  .note{
+    flex:1;display:flex;flex-direction:column;
+    background:var(--paper);
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    position:relative;
+    padding:26px 30px 16px;
+    min-height:66vh;
+    transition:transform .18s ease, opacity .18s ease;
+    transform-origin:center left;
+  }
+  .note.flip-out-next{transform:rotateY(-12deg) translateX(-14px);opacity:0;}
+  .note.flip-out-prev{transform:rotateY(12deg) translateX(14px);opacity:0;}
+
+  /* 스프링 제본 */
+  .note::before{
+    content:"";position:absolute;top:-9px;left:34px;right:34px;height:18px;
+    background-image:radial-gradient(circle at 50% 50%, #D9C6AE 0 4px, transparent 5px);
+    background-size:34px 18px;background-repeat:repeat-x;
+  }
+  /* 리본 책갈피 */
+  .ribbon{
+    position:absolute;top:-4px;right:52px;width:26px;height:74px;
+    background:var(--accent);border-radius:0 0 4px 4px;
+    clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);
+    box-shadow:2px 3px 6px rgba(0,0,0,.12);
+  }
+
+  .title-row{display:flex;align-items:center;gap:10px;margin-top:8px;}
+  .page-title{
+    flex:1;font-family:'Gaegu',cursive;font-weight:700;font-size:28px;
+    border:none;outline:none;background:transparent;color:var(--ink);
+    border-bottom:3px dashed var(--line);padding:4px 2px 8px;
+  }
+  .page-title:focus{border-bottom-color:var(--accent);}
+  .page-title::placeholder{color:#CDBFA9;}
+
+  .content{
+    flex:1;margin-top:16px;outline:none;
+    font-size:16px;line-height:1.9;
+    overflow-y:auto;max-height:58vh;
+    padding-bottom:10px;
+  }
+  .content:empty::before{content:attr(data-ph);color:#CDBFA9;pointer-events:none;}
+  .content img{
+    max-width:100%;border-radius:12px;display:block;margin:10px 0;
+    box-shadow:0 4px 14px rgba(120,90,60,.18);
+  }
+
+  /* ───── 수첩 하단 ───── */
+  .note-foot{
+    display:flex;align-items:center;gap:8px;
+    border-top:2px dashed var(--line);padding-top:12px;margin-top:10px;
+  }
+  .page-ind{
+    font-family:'Gaegu',cursive;font-size:19px;font-weight:700;
+    color:var(--accent-dark);
+  }
+  .foot-btn{
+    font-family:'Gowun Dodum',sans-serif;font-size:13px;color:var(--ink);
+    background:#FFF6EA;border:1.5px solid var(--line);border-radius:12px;
+    padding:6px 11px;cursor:pointer;transition:.15s;
+  }
+  .foot-btn:hover{border-color:var(--mint);background:#EFFAF6;}
+
+  /* ───── 토스트 ───── */
+  .toast{
+    position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(80px);
+    background:var(--ink);color:#fff;font-size:14px;
+    padding:10px 22px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;
+    z-index:99;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+  /* ───── 모달 (confirm/prompt 대체) ───── */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(74,63,53,.35);
+    display:flex;align-items:center;justify-content:center;
+    z-index:100;opacity:0;pointer-events:none;transition:.18s;
+  }
+  .modal-bg.show{opacity:1;pointer-events:auto;}
+  .modal{
+    background:var(--paper);border-radius:20px;box-shadow:var(--shadow);
+    padding:26px 26px 20px;width:min(360px,90vw);
+    transform:scale(.92);transition:.18s;
+  }
+  .modal-bg.show .modal{transform:scale(1);}
+  .modal-msg{
+    font-family:'Gaegu',cursive;font-weight:700;font-size:21px;
+    line-height:1.5;white-space:pre-line;margin-bottom:16px;
+  }
+  .modal-input{
+    width:100%;font-family:'Gowun Dodum',sans-serif;font-size:15px;color:var(--ink);
+    border:2px solid var(--line);border-radius:12px;padding:9px 12px;
+    outline:none;margin-bottom:16px;
+  }
+  .modal-input:focus{border-color:var(--accent);}
+  .modal-btns{display:flex;justify-content:flex-end;gap:8px;}
+  .btn.danger{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff;}
+
+  @media (max-width:640px){
+    header{padding:10px 12px;}
+    .logo{font-size:22px;}
+    .stage{padding:4px 4px 14px;}
+    .nav{width:42px;height:42px;font-size:18px;}
+    .note{padding:20px 16px 12px;min-height:70vh;}
+    .page-title{font-size:23px;}
+    .note::before{left:20px;right:20px;}
+    .ribbon{right:30px;height:58px;width:20px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" title="v1.2"><span>📒</span>디지털 수첩</div>
+  <div class="spacer"></div>
+  <select id="bookSelect" title="수첩 선택"></select>
+  <button class="btn icon" id="renameBook" title="수첩 이름 바꾸기">✏️</button>
+  <button class="btn icon" id="deleteBook" title="수첩 삭제">🗑️</button>
+  <button class="btn primary" id="newBook">＋ 새 수첩</button>
+  <button class="btn" id="exportBook">📤 내보내기</button>
+  <button class="btn" id="importBook">📥 불러오기</button>
+  <input type="file" id="importFile" accept=".json" hidden>
+</header>
+
+<main class="stage">
+  <button class="nav" id="prevPage" title="이전 페이지">◀</button>
+
+  <div class="note-wrap">
+    <div class="note" id="note">
+      <div class="ribbon"></div>
+      <div class="title-row">
+        <input class="page-title" id="pageTitle" placeholder="제목을 적어주세요 ✎" maxlength="60">
+      </div>
+      <div class="content" id="content" contenteditable="true"
+           data-ph="내용을 적거나, 캡처한 이미지를 Ctrl+V로 붙여넣으세요 🖼️"></div>
+      <div class="note-foot">
+        <span class="page-ind" id="pageInd">1 / 1</span>
+        <div class="spacer"></div>
+        <button class="foot-btn" id="copyText" title="이 페이지 글 내용을 복사">📋 프롬프트 복사</button>
+        <button class="foot-btn" id="addPage" title="단축키: N 또는 Ctrl+Enter">＋ 페이지</button>
+        <button class="foot-btn" id="delPage">🗑 페이지 삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="nav" id="nextPage" title="다음 페이지">▶</button>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- 확인/입력 모달 -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-msg" id="modalMsg"></div>
+    <input class="modal-input" id="modalInput" hidden maxlength="40">
+    <div class="modal-btns">
+      <button class="btn" id="modalCancel">취소</button>
+      <button class="btn primary" id="modalOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════ IndexedDB ═══════════ */
+const DB_NAME='promptNote', STORE='books';
+let db;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const rq=indexedDB.open(DB_NAME,1);
+    rq.onupgradeneeded=()=>rq.result.createObjectStore(STORE,{keyPath:'id'});
+    rq.onsuccess=()=>{db=rq.result;res();};
+    rq.onerror=()=>rej(rq.error);
+  });
+}
+function dbPut(book){
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(STORE,'readwrite');
+    tx.objectStore(STORE).put(book);
+    tx.oncomplete=res; tx.onerror=()=>rej(tx.error);
+  });
+}
+function dbGetAll(){
+  return new Promise((res,rej)=>{
+    const rq=db.transaction(STORE).objectStore(STORE).getAll();
+    rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error);
+  });
+}
+function dbDelete(id){
+  return new Promise((res,rej)=>{
+    const tx=db.transaction(STORE,'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete=res; tx.onerror=()=>rej(tx.error);
+  });
+}
+
+/* ═══════════ 상태 ═══════════ */
+let books=[];        // 전체 수첩 목록
+let book=null;       // 현재 수첩 (null이면 아직 준비 안 됨)
+let pageIdx=0;
+const uid=()=> 'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+const $=id=>document.getElementById(id);
+const elTitle=$('pageTitle'), elContent=$('content'), elNote=$('note');
+
+/* 버튼 반응 — click이 씹히는 환경 대비, 누르는 순간(pointerdown) 즉시 실행.
+   pointerdown 후 따라오는 click은 400ms 안에서 중복 실행 방지 */
+function press(id,fn){
+  const el=$(id);
+  let last=0;
+  const go=()=>{
+    const now=performance.now();
+    if(now-last<400)return;
+    last=now;
+    fn();
+  };
+  el.addEventListener('pointerdown',go);
+  el.addEventListener('click',go);
+}
+
+function newBookObj(title){
+  return {id:uid(), title:title||'새 수첩', pages:[{title:'',html:''}], updatedAt:Date.now()};
+}
+
+/* ═══════════ 모달 (confirm/prompt 대체 — 내장 웹뷰에서도 동작) ═══════════ */
+let modalResolve=null;
+function ask(msg,{input=null,okText='확인',danger=false}={}){
+  return new Promise(res=>{
+    modalResolve=res;
+    $('modalMsg').textContent=msg;
+    const inp=$('modalInput');
+    if(input!==null){inp.hidden=false;inp.value=input;}
+    else inp.hidden=true;
+    const ok=$('modalOk');
+    ok.textContent=okText;
+    ok.className='btn '+(danger?'danger':'primary');
+    $('modalBg').classList.add('show');
+    if(input!==null)setTimeout(()=>{inp.focus();inp.select();},50);
+  });
+}
+function closeModal(result){
+  $('modalBg').classList.remove('show');
+  if(modalResolve){modalResolve(result);modalResolve=null;}
+}
+press('modalOk',()=>closeModal($('modalInput').hidden?true:$('modalInput').value));
+press('modalCancel',()=>closeModal(null));
+$('modalBg').onclick=e=>{if(e.target===$('modalBg'))closeModal(null);};
+$('modalInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter')$('modalOk').click();
+  if(e.key==='Escape')closeModal(null);
+});
+
+/* ═══════════ 저장 — 화면 먼저, 저장은 뒤에서 ═══════════ */
+let saveTimer;
+function captureCurrent(){
+  if(!book)return;
+  const p=book.pages[pageIdx];
+  p.title=elTitle.value;
+  p.html=elContent.innerHTML;
+  book.updatedAt=Date.now();
+}
+function saveBook(){           // 비동기 저장 — 실패해도 UI는 막지 않고 알림만
+  if(!book||!db)return;
+  dbPut(book).catch(e=>toast('⚠️ 저장 오류: '+(e&&e.message||e)));
+}
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{captureCurrent();saveBook();},500);
+}
+function flushSave(){          // 즉시 반영 (동기 캡처 + 백그라운드 저장)
+  clearTimeout(saveTimer);
+  captureCurrent();
+  saveBook();
+}
+elTitle.addEventListener('input',scheduleSave);
+elContent.addEventListener('input',scheduleSave);
+window.addEventListener('beforeunload',flushSave);
+
+/* ═══════════ 렌더 ═══════════ */
+function renderBookSelect(){
+  const sel=$('bookSelect');
+  sel.innerHTML='';
+  books.forEach(b=>{
+    const o=document.createElement('option');
+    o.value=b.id; o.textContent='📓 '+b.title;
+    if(b.id===book.id)o.selected=true;
+    sel.appendChild(o);
+  });
+  localStorage.setItem('pn_currentBook',book.id);
+}
+function renderPage(){
+  const p=book.pages[pageIdx];
+  elTitle.value=p.title;
+  elContent.innerHTML=p.html;
+  $('pageInd').textContent=(pageIdx+1)+' / '+book.pages.length;
+  $('prevPage').disabled=pageIdx===0;
+  $('nextPage').disabled=pageIdx===book.pages.length-1;
+}
+
+/* ═══════════ 페이지 이동 (즉시 동작) ═══════════ */
+let flipping=false;
+function flipTo(idx,dir){
+  if(!book||idx<0||idx>=book.pages.length||flipping)return;
+  flushSave();
+  flipping=true;
+  elNote.classList.add(dir>0?'flip-out-next':'flip-out-prev');
+  setTimeout(()=>{
+    pageIdx=idx;
+    try{renderPage();}finally{
+      elNote.classList.remove('flip-out-next','flip-out-prev');
+      flipping=false;
+    }
+  },180);
+}
+press('prevPage',()=>flipTo(pageIdx-1,-1));
+press('nextPage',()=>flipTo(pageIdx+1,1));
+document.addEventListener('keydown',e=>{
+  if($('modalBg').classList.contains('show'))return;
+  // Ctrl+Enter: 어디서든 새 페이지 추가 (글 쓰다가 바로 다음 장으로)
+  if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();addNewPage();return;}
+  if(document.activeElement===elTitle||document.activeElement===elContent)return;
+  if(e.key==='ArrowLeft')flipTo(pageIdx-1,-1);
+  if(e.key==='ArrowRight')flipTo(pageIdx+1,1);
+  if(e.key==='n'||e.key==='N'||e.key==='+')addNewPage();
+});
+
+/* ═══════════ 페이지 추가/삭제 (즉시 동작) ═══════════ */
+function addNewPage(){
+  if(!book){toast('수첩을 여는 중이에요…');return;}
+  flushSave();
+  book.pages.splice(pageIdx+1,0,{title:'',html:''});
+  flipTo(pageIdx+1,1);
+  toast('새 페이지를 추가했어요 ✎');
+}
+press('addPage',addNewPage);
+press('delPage',async()=>{
+  if(!book)return;
+  if(book.pages.length===1){
+    const ok=await ask('마지막 페이지예요.\n내용을 비울까요?',{okText:'비우기',danger:true});
+    if(!ok)return;
+    book.pages[0]={title:'',html:''};
+    renderPage(); saveBook();
+    return;
+  }
+  const ok=await ask('이 페이지를 삭제할까요?',{okText:'삭제',danger:true});
+  if(!ok)return;
+  book.pages.splice(pageIdx,1);
+  pageIdx=Math.min(pageIdx,book.pages.length-1);
+  renderPage();
+  saveBook();
+  toast('페이지를 삭제했어요');
+});
+
+/* ═══════════ 프롬프트 복사 ═══════════ */
+press('copyText',async()=>{
+  if(!book)return;
+  captureCurrent();
+  const txt=elContent.innerText.trim();
+  if(!txt){toast('복사할 글이 없어요');return;}
+  try{
+    await navigator.clipboard.writeText(txt);
+  }catch{
+    // 클립보드 API가 막힌 환경 대비
+    const ta=document.createElement('textarea');
+    ta.value=txt;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();
+  }
+  toast('프롬프트를 복사했어요 📋');
+});
+
+/* ═══════════ 이미지 붙여넣기 & 드래그 ═══════════ */
+function insertImageFile(file){
+  const img=new Image();
+  const url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const MAX=900;
+    let w=img.width,h=img.height;
+    if(w>MAX){h=h*MAX/w;w=MAX;}
+    const cv=document.createElement('canvas');
+    cv.width=w;cv.height=h;
+    cv.getContext('2d').drawImage(img,0,0,w,h);
+    const dataUrl=cv.toDataURL('image/jpeg',0.85);
+    URL.revokeObjectURL(url);
+    elContent.focus();
+    document.execCommand('insertImage',false,dataUrl);
+    scheduleSave();
+  };
+  img.src=url;
+}
+elContent.addEventListener('paste',e=>{
+  const items=e.clipboardData&&e.clipboardData.items;
+  if(!items)return;
+  for(const it of items){
+    if(it.type.startsWith('image/')){
+      e.preventDefault();
+      insertImageFile(it.getAsFile());
+      return;
+    }
+  }
+});
+elContent.addEventListener('drop',e=>{
+  const files=e.dataTransfer&&e.dataTransfer.files;
+  if(files&&files.length&&files[0].type.startsWith('image/')){
+    e.preventDefault();
+    elContent.focus();
+    insertImageFile(files[0]);
+  }
+});
+
+/* ═══════════ 수첩 관리 ═══════════ */
+$('bookSelect').onchange=e=>{
+  if(!book)return;
+  flushSave();
+  book=books.find(b=>b.id===e.target.value);
+  pageIdx=0;
+  renderBookSelect();
+  renderPage();
+};
+press('newBook',async()=>{
+  if(!book)return;
+  const name=await ask('새 수첩 이름을 지어주세요',{input:'새 수첩',okText:'만들기'});
+  if(name===null)return;
+  flushSave();
+  const b=newBookObj(name.trim()||'새 수첩');
+  books.unshift(b);
+  book=b; pageIdx=0;
+  saveBook();
+  renderBookSelect(); renderPage();
+  toast('새 수첩을 만들었어요 📓');
+});
+press('renameBook',async()=>{
+  if(!book)return;
+  const name=await ask('수첩 이름 바꾸기',{input:book.title,okText:'바꾸기'});
+  if(name===null||!name.trim())return;
+  book.title=name.trim();
+  saveBook();
+  renderBookSelect();
+});
+press('deleteBook',async()=>{
+  if(!book)return;
+  const ok=await ask(`"${book.title}" 수첩을 통째로 삭제할까요?\n(되돌릴 수 없어요)`,{okText:'삭제',danger:true});
+  if(!ok)return;
+  const deadId=book.id;
+  books=books.filter(b=>b.id!==deadId);
+  if(!books.length)books=[newBookObj('새 수첩')];
+  book=books[0]; pageIdx=0;
+  renderBookSelect(); renderPage();
+  dbDelete(deadId).catch(()=>{});
+  saveBook();
+  toast('수첩을 삭제했어요');
+});
+
+/* ═══════════ 내보내기 / 불러오기 ═══════════ */
+press('exportBook',()=>{
+  if(!book)return;
+  flushSave();
+  const data={app:'prompt-note',version:1,book:book};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(book.title||'수첩').replace(/[\\/:*?"<>|]/g,'_')+'.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('수첩 파일로 내보냈어요 📤');
+});
+press('importBook',()=>$('importFile').click());
+$('importFile').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(data.app!=='prompt-note'||!data.book||!Array.isArray(data.book.pages))throw 0;
+    const b=data.book;
+    b.id=uid();               // 새 id로 들여와 기존 수첩과 충돌 방지
+    b.updatedAt=Date.now();
+    flushSave();
+    books.unshift(b);
+    book=b; pageIdx=0;
+    saveBook();
+    renderBookSelect(); renderPage();
+    toast(`"${b.title}" 수첩을 불러왔어요 📥`);
+  }catch{
+    toast('⚠️ 프롬프트 수첩 파일(.json)이 아니에요');
+  }
+};
+
+/* ═══════════ 토스트 ═══════════ */
+let toastTimer;
+function toast(msg){
+  const t=$('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+/* ═══════════ 초기화 ═══════════ */
+async function init(){
+  await openDB();
+  books=await dbGetAll();
+  books.sort((a,b)=>b.updatedAt-a.updatedAt);
+  if(!books.length){
+    const b=newBookObj('나의 첫 수첩');
+    b.pages[0]={title:'디지털 수첩에 오신 걸 환영해요!',
+      html:'이 수첩은 바이브코딩 프롬프트를 <b>한 페이지에 한 단계씩</b> 담아두는 곳이에요.<br><br>'+
+        '✎ 위에는 단계 제목, 여기에는 프롬프트 내용을 적어요.<br>'+
+        '🖼️ 화면 캡처는 <b>Ctrl+V</b>로 바로 붙여넣을 수 있어요.<br>'+
+        '◀ ▶ 버튼이나 키보드 화살표로 페이지를 넘겨요.<br>'+
+        '📋 [프롬프트 복사]를 누르면 이 페이지 글이 그대로 복사돼요.<br>'+
+        '📤 내보내기를 하면 수첩 한 권이 파일이 되어 다른 사람에게 나눠줄 수 있어요.'};
+    books=[b];
+    await dbPut(b);
+  }
+  const savedId=localStorage.getItem('pn_currentBook');
+  book=books.find(b=>b.id===savedId)||books[0];
+  pageIdx=0;
+  renderBookSelect();
+  renderPage();
+  toast('수첩이 준비됐어요 ✨ (v1.2)');
+}
+init().catch(e=>{
+  toast('⚠️ 저장소를 열 수 없어요: '+(e&&e.message||e));
+  // 저장은 안 되더라도 일단 쓸 수 있게 임시 수첩 제공
+  books=[newBookObj('임시 수첩 (저장 안 됨)')];
+  book=books[0]; pageIdx=0;
+  renderBookSelect(); renderPage();
+});
+</script>
+</body>
+</html>
