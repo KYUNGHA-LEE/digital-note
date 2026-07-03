@@ -187,14 +187,15 @@
 <body>
 
 <header>
-  <div class="logo" title="v1.2"><span>📒</span>디지털 수첩</div>
+  <div class="logo" title="v1.3"><span>📒</span>디지털 수첩</div>
   <div class="spacer"></div>
   <select id="bookSelect" title="수첩 선택"></select>
   <button class="btn icon" id="renameBook" title="수첩 이름 바꾸기">✏️</button>
   <button class="btn icon" id="deleteBook" title="수첩 삭제">🗑️</button>
   <button class="btn primary" id="newBook">＋ 새 수첩</button>
-  <button class="btn" id="exportBook">📤 내보내기</button>
-  <button class="btn" id="importBook">📥 불러오기</button>
+  <button class="btn" id="exportBook" title="다시 불러와 편집할 수 있는 백업 파일(.json)">📤 내보내기</button>
+  <button class="btn" id="importBook" title="내보내기 한 .json 파일을 다시 열기">📥 불러오기</button>
+  <button class="btn" id="exportHtml" title="더블클릭하면 책처럼 열리는 파일(.html) — 누구에게나 공유 가능">📖 책으로 저장</button>
   <input type="file" id="importFile" accept=".json" hidden>
 </header>
 
@@ -539,6 +540,67 @@ press('exportBook',()=>{
   toast('수첩 파일로 내보냈어요 📤');
 });
 press('importBook',()=>$('importFile').click());
+
+/* ═══════════ 책으로 저장 (읽기 전용 HTML) ═══════════ */
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function buildViewerHtml(){
+  const pagesJson=JSON.stringify(book.pages).replace(/<\//g,'<\\/');
+  const t=escHtml(book.title||'디지털 수첩');
+  return '<!DOCTYPE html>\n<html lang="ko">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
+  +'<title>'+t+'</title>\n'
+  +'<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">\n'
+  +'<style>\n'
+  +'*{margin:0;padding:0;box-sizing:border-box;}\n'
+  +'body{font-family:"Gowun Dodum",sans-serif;background:#FDF3E7;background-image:radial-gradient(#F6E3CC 1.5px,transparent 1.5px);background-size:26px 26px;color:#4A3F35;min-height:100vh;display:flex;flex-direction:column;}\n'
+  +'header{display:flex;align-items:center;justify-content:center;padding:16px 20px 6px;}\n'
+  +'.logo{font-family:Gaegu,cursive;font-weight:700;font-size:26px;display:flex;align-items:center;gap:8px;}\n'
+  +'.stage{flex:1;display:flex;align-items:stretch;justify-content:center;gap:6px;padding:6px 10px 20px;}\n'
+  +'.nav{align-self:center;width:52px;height:52px;border-radius:50%;border:none;background:#fff;box-shadow:0 10px 30px rgba(120,90,60,.15);font-size:22px;color:#F26D85;cursor:pointer;transition:.15s;flex-shrink:0;}\n'
+  +'.nav:hover{transform:scale(1.12);background:#FF8FA3;color:#fff;}\n'
+  +'.nav:disabled{opacity:.25;pointer-events:none;}\n'
+  +'.note-wrap{width:min(760px,100%);perspective:1400px;display:flex;flex-direction:column;}\n'
+  +'.note{flex:1;display:flex;flex-direction:column;background:#FFFDF8;border-radius:18px;box-shadow:0 10px 30px rgba(120,90,60,.15);position:relative;padding:26px 30px 16px;min-height:70vh;transition:transform .18s ease,opacity .18s ease;transform-origin:center left;}\n'
+  +'.note.fn{transform:rotateY(-12deg) translateX(-14px);opacity:0;}\n'
+  +'.note.fp{transform:rotateY(12deg) translateX(14px);opacity:0;}\n'
+  +'.note::before{content:"";position:absolute;top:-9px;left:34px;right:34px;height:18px;background-image:radial-gradient(circle at 50% 50%,#D9C6AE 0 4px,transparent 5px);background-size:34px 18px;background-repeat:repeat-x;}\n'
+  +'.ribbon{position:absolute;top:-4px;right:52px;width:26px;height:74px;background:#FF8FA3;border-radius:0 0 4px 4px;clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);box-shadow:2px 3px 6px rgba(0,0,0,.12);}\n'
+  +'.page-title{font-family:Gaegu,cursive;font-weight:700;font-size:28px;border-bottom:3px dashed #F0E4D4;padding:12px 2px 8px;min-height:1.4em;}\n'
+  +'.content{flex:1;margin-top:16px;font-size:16px;line-height:1.9;overflow-y:auto;padding-bottom:10px;}\n'
+  +'.content img{max-width:100%;border-radius:12px;display:block;margin:10px 0;box-shadow:0 4px 14px rgba(120,90,60,.18);}\n'
+  +'.note-foot{display:flex;align-items:center;justify-content:center;border-top:2px dashed #F0E4D4;padding-top:12px;margin-top:10px;}\n'
+  +'.page-ind{font-family:Gaegu,cursive;font-size:19px;font-weight:700;color:#F26D85;}\n'
+  +'@media (max-width:640px){.nav{width:42px;height:42px;font-size:18px;}.note{padding:20px 16px 12px;}.page-title{font-size:23px;}.note::before{left:20px;right:20px;}.ribbon{right:30px;height:58px;width:20px;}}\n'
+  +'</style>\n</head>\n<body>\n'
+  +'<header><div class="logo"><span>📒</span>'+t+'</div></header>\n'
+  +'<main class="stage">\n<button class="nav" id="prev">◀</button>\n'
+  +'<div class="note-wrap"><div class="note" id="note">\n<div class="ribbon"></div>\n'
+  +'<div class="page-title" id="pt"></div>\n<div class="content" id="pc"></div>\n'
+  +'<div class="note-foot"><span class="page-ind" id="pi"></span></div>\n</div></div>\n'
+  +'<button class="nav" id="next">▶</button>\n</main>\n'
+  +'<script>\n'
+  +'var PAGES='+pagesJson+';\n'
+  +'var i=0,flipping=false;\n'
+  +'function $(id){return document.getElementById(id);}\n'
+  +'function render(){$("pt").textContent=PAGES[i].title||"";$("pc").innerHTML=PAGES[i].html;$("pi").textContent=(i+1)+" / "+PAGES.length;$("prev").disabled=(i===0);$("next").disabled=(i===PAGES.length-1);}\n'
+  +'function go(n,dir){if(n<0||n>=PAGES.length||flipping)return;flipping=true;var note=$("note");note.classList.add(dir>0?"fn":"fp");setTimeout(function(){i=n;render();note.classList.remove("fn","fp");flipping=false;},180);}\n'
+  +'function press(el,fn){var last=0;var go2=function(){var now=Date.now();if(now-last<400)return;last=now;fn();};el.addEventListener("pointerdown",go2);el.addEventListener("click",go2);}\n'
+  +'press($("prev"),function(){go(i-1,-1);});\n'
+  +'press($("next"),function(){go(i+1,1);});\n'
+  +'document.addEventListener("keydown",function(e){if(e.key==="ArrowLeft")go(i-1,-1);if(e.key==="ArrowRight")go(i+1,1);});\n'
+  +'render();\n'
+  +'<\/script>\n</body>\n</html>';
+}
+press('exportHtml',()=>{
+  if(!book)return;
+  flushSave();
+  const blob=new Blob([buildViewerHtml()],{type:'text/html'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(book.title||'디지털 수첩').replace(/[\\/:*?"<>|]/g,'_')+'.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('책으로 저장했어요 📖 더블클릭하면 열려요');
+});
 $('importFile').onchange=async e=>{
   const file=e.target.files[0];
   e.target.value='';
@@ -592,7 +654,7 @@ async function init(){
   pageIdx=0;
   renderBookSelect();
   renderPage();
-  toast('수첩이 준비됐어요 ✨ (v1.2)');
+  toast('수첩이 준비됐어요 ✨ (v1.3)');
 }
 init().catch(e=>{
   toast('⚠️ 저장소를 열 수 없어요: '+(e&&e.message||e));
